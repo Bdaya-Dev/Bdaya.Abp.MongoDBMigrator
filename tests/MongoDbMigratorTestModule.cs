@@ -1,16 +1,14 @@
-﻿using System;
+﻿using Microsoft.Extensions.DependencyInjection;
+using MongoDB.Driver;
 using Volo.Abp.Authorization;
 using Volo.Abp.Autofac;
 using Volo.Abp;
 using Volo.Abp.Data;
 using Volo.Abp.Modularity;
-using Volo.Abp.Uow;
-using Bdaya.Abp.MongoDBMigrator.Tests;
-using Microsoft.Extensions.DependencyInjection;
+using Volo.Abp.MongoDB;
 using Bdaya.Abp.MongoDBMigrator.Tests.Contexts;
-using Bdaya.Abp.MongoDBMigrator;
 
-namespace Bdaya.Digrum.Core.MongoDB;
+namespace Bdaya.Abp.MongoDBMigrator.Tests;
 
 [DependsOn(
     typeof(AbpAutofacModule),
@@ -22,17 +20,19 @@ public class MongoDbMigratorTestModule : AbpModule
 {
     public override void ConfigureServices(ServiceConfigurationContext context)
     {
-        var stringArray = MongoDbFixture.ConnectionString.Split('?');
-        var connectionString =
-            stringArray[0].EnsureEndsWith('/')
-            + "Db_"
-            + Guid.NewGuid().ToString("N")
-            + "/?"
-            + stringArray[1];
+        var connectionString = MongoDbMigratorTestModule.TestConnectionString
+            ?? throw new InvalidOperationException("TestConnectionString must be set before configuring the module.");
+
+        var urlBuilder = new MongoUrlBuilder(connectionString)
+        {
+            DatabaseName = "Db_" + Guid.NewGuid().ToString("N"),
+            AuthenticationSource = "admin"
+        };
+        var connStr = urlBuilder.ToString();
 
         Configure<AbpDbConnectionOptions>(options =>
         {
-            options.ConnectionStrings.Default = connectionString;
+            options.ConnectionStrings.Default = connStr;
         });
         context.Services.AddAlwaysAllowAuthorization();
         context.Services.AddMongoDbContext<TestMongoDbContext1>(options =>
@@ -44,4 +44,9 @@ public class MongoDbMigratorTestModule : AbpModule
             options.AddDefaultRepositories<ITestMongoDbContext2>();
         });
     }
+
+    /// <summary>
+    /// Set by the test fixture before ABP module initialization.
+    /// </summary>
+    internal static string? TestConnectionString { get; set; }
 }

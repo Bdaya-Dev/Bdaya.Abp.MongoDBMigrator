@@ -7,7 +7,7 @@ using Volo.Abp.Data;
 using Volo.Abp.MongoDB;
 
 [ConnectionStringName("Default")]
-public interface ITestMongoDbContext1 : IAbpMongoDbContext, IBdayaAbpMigratableMongoDbContext
+public interface ITestMongoDbContext1 : IAbpMongoDbContext, IMigratableMongoDbContext
 {
     IMongoCollection<TestEntity1> Entity1 { get; }
     IMongoCollection<TestEntity2> Entity2 { get; }

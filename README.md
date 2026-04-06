@@ -1,6 +1,6 @@
 # Bdaya.Abp.MongoDBMigrator
 
-An ABP Module that simulates EntityFramework's Migration flow for MongoDB.
+An ABP Module that provides versioned MongoDB schema migrations, similar to EF Core Migrations.
 
 Can be used in applications or modules.
 
@@ -9,12 +9,12 @@ Can be used in applications or modules.
 2. in your `.MongoDB` module, depend on it: `[DependsOn(typeof(BdayaAbpMongoDBMigratorModule))]`
 # How to use:
 ## 1. Make your contexts migratable
-Implement `IBdayaAbpMigratableMongoDbContext` in the contexts
+Implement `IMigratableMongoDbContext` in your contexts:
 
 ```csharp
 using Bdaya.Abp.MongoDBMigrator;
 
-public class MyDBContext : AbpMongoDbContext, IBdayaAbpMigratableMongoDbContext
+public class MyDBContext : AbpMongoDbContext, IMigratableMongoDbContext
 {
     //your usual collections...
 
@@ -22,7 +22,7 @@ public class MyDBContext : AbpMongoDbContext, IBdayaAbpMigratableMongoDbContext
     //current version of the context
     public string ContextId { get; } = "MyContext";
     //This collection stores version history of all contexts
-    public IMongoCollection<BdayaAbpMongoDBMigrationHistoryEntry> MigrationHistory => Collection<BdayaAbpMongoDBMigrationHistoryEntry>();
+    public IMongoCollection<MigrationHistoryEntry> MigrationHistory => Collection<MigrationHistoryEntry>();
     
     protected override void CreateModel(IMongoModelBuilder modelBuilder) 
     {
@@ -35,55 +35,56 @@ public class MyDBContext : AbpMongoDbContext, IBdayaAbpMigratableMongoDbContext
 
 ## 2. Define your migrations
 
-in your `.MongoDB` layer project, create a folder that contains all your migrations (similar to EF).
+In your `.MongoDB` layer project, create a folder that contains all your migrations (similar to EF).
 
-Assume you want to define migrations for `MyDBContext`:
+Each migration has 4 lifecycle methods:
+- **`BeforeExecute`** — Non-transactional. For DDL ops (indexes, collection creation). Should be idempotent.
+- **`Execute`** — Transactional. Main migration logic (data changes).
+- **`Rollback`** — Transactional. Reverts `Execute`.
+- **`RollbackBeforeExecute`** — Non-transactional. Reverts `BeforeExecute`.
 
 ```csharp 
-public class MyDBContext_Initial_V0 : BdayaAbpMongoDBVersionedMigratorBase<MyDBContext>, IScopedDependency
+public class MyDBContext_Initial_V0 : MongoDbMigrationBase<MyDBContext>, IScopedDependency
 {
-    ///An incremental version for your migration
-    public override int? BaseVersion { get; } = 0;
+    /// Sequential version number (0, 1, 2, ...). Must be contiguous — gaps are rejected.
+    public override int Version => 0;
 
-    ///An optional name for this version
-    public override string VersionName { get; } = "Initial";
+    /// Name defaults to the class name ("MyDBContext_Initial_V0").
+    /// Override to provide a custom friendly name:
+    // public override string Name => "Initial";
 
-    public override async Task Up(MyDBContext context, IClientSessionHandle session)
+    public override async Task BeforeExecute(MyDBContext context, IClientSessionHandle session)
     {
-        //Executed when upgrading the database to the next version
-        //Suitable for creating indexes
+        // Non-transactional: create indexes, collections, etc.
     }
 
-    public override async Task UpTransactioned(MyDBContext context, IClientSessionHandle session)
+    public override async Task Execute(MyDBContext context, IClientSessionHandle session)
     {
-        //Executed when upgrading the database to the next version using a transaction
-        //Suitable for adding data
+        // Transactional: insert/update data
     }
 
-    public override async Task Down(MyDBContext context, IClientSessionHandle session)
+    public override async Task Rollback(MyDBContext context, IClientSessionHandle session)
     {
-        //Executed when downgrading the database to the previous version
-        //Suitable for deleting indexes
+        // Transactional: revert data changes from Execute
     }
 
-    public override async Task DownTransactioned(MyDBContext context, IClientSessionHandle session)
+    public override async Task RollbackBeforeExecute(MyDBContext context, IClientSessionHandle session)
     {
-        //Executed when downgrading the database to the previous version using a transaction
-        //Suitable for removing data
+        // Non-transactional: drop indexes, etc.
     }
 }
 ```
 
 ## 3. Change your auto generated SchemaMigrator file
-all startup projects come with a predefined SchemaMigrator class for mongodb `MongoDb[PROJECTNAME]DbSchemaMigrator`, change it like this:
+All startup projects come with a predefined SchemaMigrator class for MongoDB `MongoDb[PROJECTNAME]DbSchemaMigrator`, change it like this:
 1. get the migrator instance via Dependency Injection
 ```csharp
-private readonly IBdayaAbpMongoDBDatabaseMigrator _mongoDBMigrator;    
+private readonly IMongoDbMigrator _migrator;    
 
-public MongoDbBLCIRMDbSchemaMigrator(IBdayaAbpMongoDBDatabaseMigrator mongoDBMigrator, /*your other imports...*/)
+public MongoDbMyProjectDbSchemaMigrator(IMongoDbMigrator migrator, /*your other imports...*/)
 {
     //your other assignments...
-    _mongoDBMigrator = mongoDBMigrator;
+    _migrator = migrator;
 }
 ```
 2. call the migrator
@@ -92,28 +93,28 @@ public async Task MigrateAsync()
 {
     //other migration code...
     //add this to the very bottom
-    await _mongoDBMigrator.MigrateFromConfig(dbContexts.OfType<IBdayaAbpMigratableMongoDbContext>());
+    await _migrator.MigrateFromConfig(dbContexts.OfType<IMigratableMongoDbContext>());
 }
 ```
 
 ## 4. Configure the migration behavior
-in your `.DBMigrator` module, you can control how the migration is going to work.
-this package supports 3 behaviors of migrations:
+In your `.DBMigrator` module, you can control how the migration is going to work.
+This package supports 3 behaviors:
 * `Up`: upgrades the database to the latest version
 * `Down`: downgrades the database **one** version lower
 * `Version`: updates the database (either by upgrading or downgrading) to a specific version
 
-you can control which behavior you want by configuring the `BdayaAbpMongoDBMigratorOptions` object by adding this to your `[ProjectName]DbMigratorModule.ConfigureServices`:
+Configure via `MongoDbMigratorOptions` in your `[ProjectName]DbMigratorModule.ConfigureServices`:
 
 ```csharp
 //configure dynamically by using appsettings.json
 var section = context.Services.GetConfiguration().GetSection("Migrations");
-Configure<BdayaAbpMongoDBMigratorOptions>(section);
+Configure<MongoDbMigratorOptions>(section);
 //OR configure statically
-Configure<BdayaAbpMongoDBMigratorOptions>(opt =>
+Configure<MongoDbMigratorOptions>(opt =>
 {
     // supports Up, Down or Version
-    opt.Behavior = BdayaAbpMongoDBMigratorBehaviors.Up;
+    opt.Behavior = MigratorBehavior.Up;
 
     // the context Ids to include in migration, if set to null or empty, will migrate all contexts
     opt.ContextIds = new() { "MyContext", "MyOtherContext" }; 
@@ -123,10 +124,16 @@ Configure<BdayaAbpMongoDBMigratorOptions>(opt =>
 });
 ```
 
+## 5. Dry-run (preview pending migrations)
+
+```csharp
+var pending = await _migrator.GetPendingMigrations(context);
+// Returns IReadOnlyList<PendingMigration> with Version, Name, and Direction
+```
 
 ### Notes:
-1. The difference between normal and `Transactioned` methods, is that when an operation in a transactioned context fails, it will roll back all other operations done in the same method.
-
-    This doesn't work for some mongodb operations (e.g. operations that invlove Indexes).
-2. You can define any number of migrations to any number of contexts
-3. a single migration can handle multiple contexts, but you will have to implment `IBdayaAbpMongoDBVersionedMigrator` instead of `BdayaAbpMongoDBVersionedMigratorBase<TContext>`.
+1. **`BeforeExecute`** runs outside a transaction (suitable for index operations that MongoDB can't run inside transactions). **`Execute`** runs inside a transaction, so failures are rolled back automatically.
+2. You can define any number of migrations for any number of contexts.
+3. Migration versions must be contiguous integers starting from 0 (no gaps). Duplicate versions are rejected at runtime.
+4. A single migration can handle multiple contexts by implementing `IMongoDbMigration` directly instead of using `MongoDbMigrationBase<TContext>`.
+5. **`Name`** defaults to the class name (like EF Core). Use a descriptive class naming convention such as `Context_V0_InitialSchema`. Override `Name` if you need a different display name.

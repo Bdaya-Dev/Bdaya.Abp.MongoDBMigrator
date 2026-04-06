@@ -1,0 +1,37 @@
+next-version: 2.0.0
+assembly-versioning-scheme: MajorMinorPatchTag
+assembly-file-versioning-scheme: MajorMinorPatchTag
+assembly-informational-format: "{SemVer}"
+
+mode: ContinuousDelivery
+
+branches:
+  main:
+    regex: "^(master|main)$"
+    mode: ContinuousDelivery
+    label: ""
+    increment: Patch
+    prevent-increment:
+      of-merged-branch: true
+    source-branches: []
+    is-release-branch: false
+    is-main-branch: true
+    pre-release-weight: 55000
+  feature:
+    regex: "^(feat|features?)[/-](?<BranchName>.+)"
+    mode: ContinuousDelivery
+    label: "{BranchName}"
+    increment: Inherit
+    source-branches: ["main"]
+    pre-release-weight: 30000
+  pull-request:
+    regex: '^(pull|pull\-requests|pr)[/-](?<Number>\d+)'
+    mode: ContinuousDelivery
+    label: PullRequest{Number}
+    increment: Inherit
+    source-branches: ["main", "feature"]
+    pre-release-weight: 30000
+
+ignore:
+  sha: []
+merge-message-formats: {}

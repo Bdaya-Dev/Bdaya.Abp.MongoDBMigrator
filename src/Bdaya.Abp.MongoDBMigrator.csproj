@@ -1,30 +1,27 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<LangVersion>latest</LangVersion>
-		<Version>0.4.3</Version>
 		<NoWarn>$(NoWarn);CS1591</NoWarn>
 		<PackageId>Bdaya.Abp.MongoDBMigrator</PackageId>
+		<Authors>Bdaya Development</Authors>
 		<Company>Bdaya Development</Company>
-		<PackageTags>ABP;MongoDB;Migrator;Migration</PackageTags>
-		<Description>An ABP module that standarizes mongodb schema migrations</Description>
-		<TargetFramework>net7.0</TargetFramework>
+		<PackageTags>ABP;MongoDB;Migrator;Migration;Schema</PackageTags>
+		<Description>An ABP module that provides versioned MongoDB schema migrations, similar to EF Core Migrations</Description>
+		<TargetFramework>net9.0</TargetFramework>
 		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
 		<PackageIcon>icon.jpg</PackageIcon>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<PackageLicenseFile>LICENSE</PackageLicenseFile>
 		<RepositoryUrl>https://github.com/Bdaya-Dev/Bdaya.Abp.MongoDBMigrator</RepositoryUrl>
-		<RepositoryType>git</RepositoryType>				
+		<RepositoryType>git</RepositoryType>
+		<PackageProjectUrl>https://github.com/Bdaya-Dev/Bdaya.Abp.MongoDBMigrator</PackageProjectUrl>
 	</PropertyGroup>
 	<ItemGroup>
 		<None Include="../icon.jpg" Pack="true" Visible="false" PackagePath="" />
 		<None Include="../README.md" Pack="true" Visible="false" PackagePath="" />
 		<None Include="../LICENSE" Pack="true" Visible="false" PackagePath="" />
 
-		<PackageReference Include="Volo.Abp.MongoDB" Version="7.0.0" />
-		<PackageReference Update="ConfigureAwait.Fody" Version="3.3.2" />
-		<PackageReference Update="Fody" Version="6.6.4">
-			<PrivateAssets>all</PrivateAssets>
-			<IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
-		</PackageReference>
+		<PackageReference Include="Volo.Abp.MongoDB" Version="9.0.0" />
 	</ItemGroup>
 </Project>

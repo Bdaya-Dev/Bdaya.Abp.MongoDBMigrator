@@ -1,6 +1,6 @@
 ﻿namespace Bdaya.Abp.MongoDBMigrator;
 
-public enum BdayaAbpMongoDBMigratorBehaviors
+public enum MigratorBehavior
 {
     Up,
     Down,

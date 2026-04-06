@@ -1,9 +1,7 @@
 ﻿using Bdaya.Abp.MongoDBMigrator.Tests.Contexts;
 using Microsoft.Extensions.DependencyInjection;
 using Shouldly;
-using System.Linq;
 using Volo.Abp.MongoDB;
-using Volo.Abp.Testing;
 using Xunit;
 
 namespace Bdaya.Abp.MongoDBMigrator.Tests;
@@ -17,30 +15,25 @@ public class CreationTests : MongoDbTestBase
         _ = ServiceProvider.GetRequiredService<IMongoDbContextProvider<ITestMongoDbContext1>>();
         var _context1 = ServiceProvider.GetRequiredService<ITestMongoDbContext1>();
         var _context2 = ServiceProvider.GetRequiredService<ITestMongoDbContext2>();
-        var migrator = ServiceProvider.GetRequiredService<IBdayaAbpMongoDBDatabaseMigrator>();
-
-        //var allMigrators = ServiceProvider.GetRequiredService(typeof(IMongoDBMigrator<>));
+        var migrator = ServiceProvider.GetRequiredService<IMongoDbMigrator>();
 
         Assert.IsType<TestMongoDbContext1>(_context1);
         Assert.IsType<TestMongoDbContext2>(_context2);
-        Assert.IsType<BdayaAbpDefaultMongoDBDatabaseMigrator>(migrator);
+        Assert.IsType<DefaultMongoDbMigrator>(migrator);
 
-        var castedMigrator = (BdayaAbpDefaultMongoDBDatabaseMigrator)migrator;
-
-        var c1Migrators = ServiceProvider
-            .GetServices<IBdayaAbpMongoDBVersionedMigrator>()
-            .OfType<IBdayaAbpMongoDBVersionedMigrator<ITestMongoDbContext1>>()
+        var c1Migrations = ServiceProvider
+            .GetServices<IMongoDbMigration>()
+            .OfType<IMongoDbMigration<ITestMongoDbContext1>>()
             .ToList();
-        var c2Migrators = ServiceProvider
-            .GetServices<IBdayaAbpMongoDBVersionedMigrator>()
-            .OfType<IBdayaAbpMongoDBVersionedMigrator<ITestMongoDbContext2>>()
+        var c2Migrations = ServiceProvider
+            .GetServices<IMongoDbMigration>()
+            .OfType<IMongoDbMigration<ITestMongoDbContext2>>()
             .ToList();
 
-        c1Migrators.Count.ShouldBe(3);
-        c2Migrators.Count.ShouldBe(1);
+        c1Migrations.Count.ShouldBe(3);
+        c2Migrations.Count.ShouldBe(2);
 
-        castedMigrator.AllVersionedMigrators.ShouldBe(
-            Enumerable.Concat<IBdayaAbpMongoDBVersionedMigrator>(c1Migrators, c2Migrators)
-        );
+        var allMigrations = ServiceProvider.GetServices<IMongoDbMigration>().ToList();
+        allMigrations.Count.ShouldBe(5);
     }
 }

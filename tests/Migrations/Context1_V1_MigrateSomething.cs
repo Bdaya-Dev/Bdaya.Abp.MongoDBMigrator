@@ -1,24 +1,15 @@
 ﻿namespace Bdaya.Abp.MongoDBMigrator.Tests.Migrations;
 
 using Bdaya.Abp.MongoDBMigrator.Tests.Contexts;
-using Bdaya.Abp.MongoDBMigrator.Tests.Entities;
-using Microsoft.Extensions.DependencyInjection;
 using MongoDB.Bson;
 using MongoDB.Driver;
-using System;
-using System.Threading.Tasks;
 using Volo.Abp.DependencyInjection;
-using Volo.Abp.Guids;
 
-//[ExposeServices(typeof(IMongoDBVersionedMigrator))]
 public class Context1_V1_MigrateSomething
-    : BdayaAbpMongoDBVersionedMigratorBase<ITestMongoDbContext1>,
+    : MongoDbMigrationBase<ITestMongoDbContext1>,
         IScopedDependency
 {
-    public override int? BaseVersion => 1;
-    public override string VersionName => "Migrate Something";
-
-    public Context1_V1_MigrateSomething() { }
+    public override int Version => 1;
 
     static IMongoCollection<BsonDocument> Entity1Collection(ITestMongoDbContext1 context) =>
         context.Database.GetCollection<BsonDocument>(
@@ -27,7 +18,7 @@ public class Context1_V1_MigrateSomething
 
     private readonly Guid _specificId = Guid.Parse("1f185584-91ed-4ff5-8c7c-0744101c5cf6");
 
-    public override async Task DownTransactioned(
+    public override async Task Rollback(
         ITestMongoDbContext1 context,
         IClientSessionHandle session
     )
@@ -41,7 +32,7 @@ public class Context1_V1_MigrateSomething
             );
     }
 
-    public override async Task UpTransactioned(
+    public override async Task Execute(
         ITestMongoDbContext1 context,
         IClientSessionHandle session
     )
