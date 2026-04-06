@@ -60,14 +60,12 @@ jobs:
       - name: Determine version
         id: gitversion
         uses: gittools/actions/gitversion/execute@v4.4.2
-        with:
-          useConfigFile: true
 
       - name: Pack
         run: >
           dotnet pack src/Bdaya.Abp.MongoDBMigrator.csproj
           --configuration Release
-          -p:PackageVersion=${{ steps.gitversion.outputs.nuGetVersionV2 }}
+          -p:PackageVersion=${{ steps.gitversion.outputs.fullSemVer }}
           -p:Version=${{ steps.gitversion.outputs.assemblySemVer }}
           -p:InformationalVersion=${{ steps.gitversion.outputs.informationalVersion }}
           --output ./nupkg
