@@ -5,8 +5,6 @@ using MongoDB.Driver.Linq;
 using MongoDB.Driver;
 using Shouldly;
 using Volo.Abp.MongoDB;
-using Volo.Abp.Uow;
-using Xunit.Abstractions;
 
 namespace Bdaya.Abp.MongoDBMigrator.Tests;
 
@@ -15,11 +13,11 @@ public class MigrationTests : MongoDbTestBase
 {
     private readonly IMongoDbContextProvider<ITestMongoDbContext1> _context1Provider;
     private readonly IMongoDbContextProvider<ITestMongoDbContext2> _context2Provider;
-    private readonly IBdayaAbpMongoDBDatabaseMigrator _migrator;
+    private readonly IMongoDbMigrator _migrator;
 
     public MigrationTests()
     {
-        _migrator = ServiceProvider.GetRequiredService<IBdayaAbpMongoDBDatabaseMigrator>();
+        _migrator = ServiceProvider.GetRequiredService<IMongoDbMigrator>();
 
         _context1Provider = ServiceProvider.GetRequiredService<
             IMongoDbContextProvider<ITestMongoDbContext1>
@@ -54,7 +52,7 @@ public class MigrationTests : MongoDbTestBase
             history.Count.ShouldBe(3);
             var latest = history.OrderByDescending(x => x.Version).First();
             latest.Version.ShouldBe(2);
-            latest.VersionName.ShouldBe("Migrate Another Thing");
+            latest.Name.ShouldBe("Context1_V2_MigrateAnotherThing");
             latest.ContextId.ShouldBe(_context1.ContextId);
 
             var entity1 = await _context1.Entity1.AsQueryable().ToListAsync();
@@ -77,7 +75,7 @@ public class MigrationTests : MongoDbTestBase
             history.Count.ShouldBe(2);
             var latest = history.OrderByDescending(x => x.Version).First();
             latest.Version.ShouldBe(1);
-            latest.VersionName.ShouldBe("Migrate Something");
+            latest.Name.ShouldBe("Context1_V1_MigrateSomething");
             latest.ContextId.ShouldBe(_context1.ContextId);
 
             var entity1 = await _context1.Entity1.AsQueryable().ToListAsync();
@@ -94,15 +92,15 @@ public class MigrationTests : MongoDbTestBase
         await WithUnitOfWorkAsync(async () =>
         {
             var _context2 = await _context2Provider.GetDbContextAsync();
-            await _migrator.UpgradeDatabase(_context2); //From V-1 to V0
+            await _migrator.UpgradeDatabase(_context2); //From V-1 to V1
             var history = await _context2.MigrationHistory
                 .AsQueryable()
                 .Where(x => x.ContextId == _context2.ContextId)
                 .ToListAsync();
-            history.Count.ShouldBe(1);
+            history.Count.ShouldBe(2);
             var latest = history.OrderByDescending(x => x.Version).First();
-            latest.Version.ShouldBe(0);
-            latest.VersionName.ShouldBe("Initial");
+            latest.Version.ShouldBe(1);
+            latest.Name.ShouldBe("Context2_V1_LifecycleTracker");
             latest.ContextId.ShouldBe(_context2.ContextId);
         });
     }
@@ -121,7 +119,7 @@ public class MigrationTests : MongoDbTestBase
             history.Count.ShouldBe(2);
             var latest = history.OrderByDescending(x => x.Version).First();
             latest.Version.ShouldBe(1);
-            latest.VersionName.ShouldBe("Migrate Something");
+            latest.Name.ShouldBe("Context1_V1_MigrateSomething");
             latest.ContextId.ShouldBe(_context1.ContextId);
 
             var entity1 = await _context1.Entity1.AsQueryable().ToListAsync();
@@ -138,7 +136,7 @@ public class MigrationTests : MongoDbTestBase
             history.Count.ShouldBe(1);
             var latest = history.OrderByDescending(x => x.Version).First();
             latest.Version.ShouldBe(0);
-            latest.VersionName.ShouldBe("Initial");
+            latest.Name.ShouldBe("Context1_V0_Initial");
             latest.ContextId.ShouldBe(_context1.ContextId);
 
             var entity1 = await _context1.Entity1.AsQueryable().ToListAsync();
@@ -158,7 +156,7 @@ public class MigrationTests : MongoDbTestBase
             history.Count.ShouldBe(1);
             var latest = history.OrderByDescending(x => x.Version).First();
             latest.Version.ShouldBe(0);
-            latest.VersionName.ShouldBe("Initial");
+            latest.Name.ShouldBe("Context1_V0_Initial");
             latest.ContextId.ShouldBe(_context1.ContextId);
         });
     }

@@ -10,8 +10,13 @@ using Volo.Abp.Data;
 public class TestMongoDbContext2 : AbpMongoDbContext, ITestMongoDbContext2
 {
     public string ContextId => "TestContext2";
-    public IMongoCollection<BdayaAbpMongoDBMigrationHistoryEntry> MigrationHistory =>
-        Collection<BdayaAbpMongoDBMigrationHistoryEntry>();
+    public IMongoCollection<MigrationHistoryEntry> MigrationHistory =>
+        Collection<MigrationHistoryEntry>();
 
     public IMongoCollection<TestEntity3> Entity3 => Collection<TestEntity3>();
+
+    protected override void CreateModel(IMongoModelBuilder modelBuilder)
+    {
+        modelBuilder.ConfigureMigrations();
+    }
 }

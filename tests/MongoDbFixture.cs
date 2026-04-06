@@ -1,25 +1,26 @@
-using System;
-using Mongo2Go;
+using Testcontainers.MongoDb;
+using Xunit;
 
 namespace Bdaya.Abp.MongoDBMigrator.Tests;
 
-public class MongoDbFixture : IDisposable
+public class MongoDbFixture : IAsyncLifetime
 {
-    private static readonly MongoDbRunner _mongoDbRunner;
-    public static readonly string ConnectionString;
+    private readonly MongoDbContainer _mongoDbContainer = new MongoDbBuilder()
+        .WithImage("mongo:8.0")
+        .WithReplicaSet()
+        .Build();
 
-    static MongoDbFixture()
+    public string ConnectionString => _mongoDbContainer.GetConnectionString();
+
+    public async Task InitializeAsync()
     {
-        _mongoDbRunner = MongoDbRunner.Start(
-            singleNodeReplSet: true,
-            singleNodeReplSetWaitTimeout: 20
-        );
-        ConnectionString = _mongoDbRunner.ConnectionString;
+        await _mongoDbContainer.StartAsync();
+        // Set connection string before ABP module initialization
+        MongoDbMigratorTestModule.TestConnectionString = ConnectionString;
     }
 
-    public void Dispose()
+    public async Task DisposeAsync()
     {
-        _mongoDbRunner?.Dispose();
-        GC.SuppressFinalize(this);
+        await _mongoDbContainer.DisposeAsync();
     }
 }
