@@ -47,7 +47,7 @@ public class MongoMigrationsScaffolder : IMongoMigrationsScaffolder
 
         // Get differ (may also be MongoModelDiffer with warnings)
         var differ = _differ as MongoModelDiffer ?? new MongoModelDiffer();
-        
+
         var upOperations = differ.GetDifferences(lastModel, currentModel);
         var downOperations = differ.GetDifferences(currentModel, lastModel);
 

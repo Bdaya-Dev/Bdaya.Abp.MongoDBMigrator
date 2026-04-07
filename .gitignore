@@ -399,3 +399,6 @@ FodyWeavers.xsd
 
 #Private Script
 PublishAll.ps1
+
+
+*.lscache

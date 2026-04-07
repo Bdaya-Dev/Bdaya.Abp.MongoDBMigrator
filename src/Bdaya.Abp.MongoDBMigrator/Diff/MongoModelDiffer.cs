@@ -13,7 +13,7 @@ public interface IMongoModelDiffer
 public class MongoModelDiffer : IMongoModelDiffer
 {
     private readonly List<string> _warnings = [];
-    
+
     public IReadOnlyList<string> Warnings => _warnings;
 
     public bool HasDifferences(MongoDbSchemaModel? source, MongoDbSchemaModel? target)

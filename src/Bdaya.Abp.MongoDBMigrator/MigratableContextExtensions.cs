@@ -1,4 +1,5 @@
 ﻿namespace Bdaya.Abp.MongoDBMigrator;
+
 using Volo.Abp.MongoDB;
 
 public static class MigratableContextExtensions

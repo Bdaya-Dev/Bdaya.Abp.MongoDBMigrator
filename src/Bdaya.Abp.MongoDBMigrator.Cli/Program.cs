@@ -12,7 +12,10 @@ using Bdaya.Abp.MongoDBMigrator.Schema;
 var rootCommand = new RootCommand("MongoDB schema migration tool for Bdaya.Abp.MongoDBMigrator");
 
 // ═══ Shared options ═══
-var projectOption = new Option<string>("--project", "-p") { Description = "Path to the target .csproj file" };
+var projectOption = new Option<string>("--project", "-p")
+{
+    Description = "Path to the target .csproj file"
+};
 
 var migrationsOption = new Option<string>("--migrations-dir", "-m")
 {
@@ -52,85 +55,96 @@ var addCommand = new Command("add", "Scaffold a new migration based on model cha
     verboseOption
 };
 
-addCommand.SetAction((parseResult) =>
-{
-    var name = parseResult.GetValue(nameArgument)!;
-    var projectPath = parseResult.GetValue(projectOption);
-    var migrationsDir = parseResult.GetValue(migrationsOption)!;
-    var ns = parseResult.GetValue(namespaceOption);
-    var snapshotName = parseResult.GetValue(snapshotNameOption)!;
-    var verbose = parseResult.GetValue(verboseOption);
-
-    try
+addCommand.SetAction(
+    (parseResult) =>
     {
-        var resolvedProject = ResolveProject(projectPath);
-        var projectDir = Path.GetDirectoryName(resolvedProject)!;
-        var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
+        var name = parseResult.GetValue(nameArgument)!;
+        var projectPath = parseResult.GetValue(projectOption);
+        var migrationsDir = parseResult.GetValue(migrationsOption)!;
+        var ns = parseResult.GetValue(namespaceOption);
+        var snapshotName = parseResult.GetValue(snapshotNameOption)!;
+        var verbose = parseResult.GetValue(verboseOption);
 
-        if (verbose) Console.WriteLine($"Project: {resolvedProject}");
-        if (verbose) Console.WriteLine($"Migrations directory: {fullMigrationsDir}");
-
-        // 1. Build the project
-        Console.WriteLine("Building project...");
-        var assemblyPath = BuildAndGetAssemblyPath(resolvedProject, verbose);
-        if (verbose) Console.WriteLine($"Assembly: {assemblyPath}");
-
-        // 2. Load assembly and discover types
-        Console.WriteLine("Loading assembly...");
-        var assembly = LoadAssembly(assemblyPath);
-        var modelProvider = DiscoverModelProvider(assembly);
-        var lastSnapshot = DiscoverLastSnapshot(assembly);
-
-        // 3. Build current model
-        var modelBuilder = new MongoModelBuilder();
-        modelProvider.BuildModel(modelBuilder);
-        var currentModel = modelBuilder.Build();
-
-        // 4. Infer namespace
-        ns ??= InferNamespace(resolvedProject, migrationsDir);
-
-        // 5. Scaffold
-        Console.WriteLine("Scaffolding migration...");
-        var scaffolder = new MongoMigrationsScaffolder();
-        var result = scaffolder.ScaffoldMigration(name, currentModel, lastSnapshot,
-            rootNamespace: ns, snapshotTypeName: snapshotName);
-
-        // 6. Write files
-        Directory.CreateDirectory(fullMigrationsDir);
-
-        var migrationPath = Path.Combine(fullMigrationsDir, result.MigrationFileName);
-        var metadataPath = Path.Combine(fullMigrationsDir, result.MetadataFileName);
-        var snapshotPath = Path.Combine(fullMigrationsDir, result.SnapshotFileName);
-
-        File.WriteAllText(migrationPath, result.MigrationCode);
-        File.WriteAllText(metadataPath, result.MetadataCode);
-        File.WriteAllText(snapshotPath, result.SnapshotCode);
-
-        // 7. Report
-        Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine($"Done! Migration '{result.MigrationId}' scaffolded.");
-        Console.ResetColor();
-        Console.WriteLine($"  {migrationPath}");
-        Console.WriteLine($"  {metadataPath}");
-        Console.WriteLine($"  {snapshotPath}");
-
-        if (result.Warnings.Count > 0)
+        try
         {
-            Console.ForegroundColor = ConsoleColor.Yellow;
-            Console.WriteLine($"\nWarnings ({result.Warnings.Count}):");
-            foreach (var w in result.Warnings)
-                Console.WriteLine($"  ⚠ {w}");
+            var resolvedProject = ResolveProject(projectPath);
+            var projectDir = Path.GetDirectoryName(resolvedProject)!;
+            var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
+
+            if (verbose)
+                Console.WriteLine($"Project: {resolvedProject}");
+            if (verbose)
+                Console.WriteLine($"Migrations directory: {fullMigrationsDir}");
+
+            // 1. Build the project
+            Console.WriteLine("Building project...");
+            var assemblyPath = BuildAndGetAssemblyPath(resolvedProject, verbose);
+            if (verbose)
+                Console.WriteLine($"Assembly: {assemblyPath}");
+
+            // 2. Load assembly and discover types
+            Console.WriteLine("Loading assembly...");
+            var assembly = LoadAssembly(assemblyPath);
+            var modelProvider = DiscoverModelProvider(assembly);
+            var lastSnapshot = DiscoverLastSnapshot(assembly);
+
+            // 3. Build current model
+            var modelBuilder = new MongoModelBuilder();
+            modelProvider.BuildModel(modelBuilder);
+            var currentModel = modelBuilder.Build();
+
+            // 4. Infer namespace
+            ns ??= InferNamespace(resolvedProject, migrationsDir);
+
+            // 5. Scaffold
+            Console.WriteLine("Scaffolding migration...");
+            var scaffolder = new MongoMigrationsScaffolder();
+            var result = scaffolder.ScaffoldMigration(
+                name,
+                currentModel,
+                lastSnapshot,
+                rootNamespace: ns,
+                snapshotTypeName: snapshotName
+            );
+
+            // 6. Write files
+            Directory.CreateDirectory(fullMigrationsDir);
+
+            var migrationPath = Path.Combine(fullMigrationsDir, result.MigrationFileName);
+            var metadataPath = Path.Combine(fullMigrationsDir, result.MetadataFileName);
+            var snapshotPath = Path.Combine(fullMigrationsDir, result.SnapshotFileName);
+
+            File.WriteAllText(migrationPath, result.MigrationCode);
+            File.WriteAllText(metadataPath, result.MetadataCode);
+            File.WriteAllText(snapshotPath, result.SnapshotCode);
+
+            // 7. Report
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"Done! Migration '{result.MigrationId}' scaffolded.");
+            Console.ResetColor();
+            Console.WriteLine($"  {migrationPath}");
+            Console.WriteLine($"  {metadataPath}");
+            Console.WriteLine($"  {snapshotPath}");
+
+            if (result.Warnings.Count > 0)
+            {
+                Console.ForegroundColor = ConsoleColor.Yellow;
+                Console.WriteLine($"\nWarnings ({result.Warnings.Count}):");
+                foreach (var w in result.Warnings)
+                    Console.WriteLine($"  ⚠ {w}");
+                Console.ResetColor();
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            if (verbose)
+                Console.Error.WriteLine(ex.StackTrace);
             Console.ResetColor();
         }
     }
-    catch (Exception ex)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.Error.WriteLine($"Error: {ex.Message}");
-        if (verbose) Console.Error.WriteLine(ex.StackTrace);
-        Console.ResetColor();
-    }
-});
+);
 
 // ═══════════════════════════════════════════════
 // list command
@@ -142,53 +156,56 @@ var listCommand = new Command("list", "List migrations found in the project")
     verboseOption
 };
 
-listCommand.SetAction((parseResult) =>
-{
-    var projectPath = parseResult.GetValue(projectOption);
-    var migrationsDir = parseResult.GetValue(migrationsOption)!;
-    var verbose = parseResult.GetValue(verboseOption);
-
-    try
+listCommand.SetAction(
+    (parseResult) =>
     {
-        var resolvedProject = ResolveProject(projectPath);
-        var projectDir = Path.GetDirectoryName(resolvedProject)!;
-        var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
+        var projectPath = parseResult.GetValue(projectOption);
+        var migrationsDir = parseResult.GetValue(migrationsOption)!;
+        var verbose = parseResult.GetValue(verboseOption);
 
-        // Build and load
-        var assemblyPath = BuildAndGetAssemblyPath(resolvedProject, verbose);
-        var assembly = LoadAssembly(assemblyPath);
-
-        // Find all MongoMigration types with MongoMigrationAttribute
-        var migrationTypes = assembly.GetTypes()
-            .Where(t => t.IsSubclassOf(typeof(MongoMigration)) && !t.IsAbstract)
-            .Select(t =>
-            {
-                var attr = t.GetCustomAttribute<MongoMigrationAttribute>();
-                return new { Type = t, Id = attr?.MigrationId ?? "unknown" };
-            })
-            .OrderBy(x => x.Id)
-            .ToList();
-
-        if (migrationTypes.Count == 0)
+        try
         {
-            Console.WriteLine("No migrations found.");
-        }
-        else
-        {
-            Console.WriteLine($"Found {migrationTypes.Count} migration(s):");
-            foreach (var m in migrationTypes)
+            var resolvedProject = ResolveProject(projectPath);
+            var projectDir = Path.GetDirectoryName(resolvedProject)!;
+            var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
+
+            // Build and load
+            var assemblyPath = BuildAndGetAssemblyPath(resolvedProject, verbose);
+            var assembly = LoadAssembly(assemblyPath);
+
+            // Find all MongoMigration types with MongoMigrationAttribute
+            var migrationTypes = assembly
+                .GetTypes()
+                .Where(t => t.IsSubclassOf(typeof(MongoMigration)) && !t.IsAbstract)
+                .Select(t =>
+                {
+                    var attr = t.GetCustomAttribute<MongoMigrationAttribute>();
+                    return new { Type = t, Id = attr?.MigrationId ?? "unknown" };
+                })
+                .OrderBy(x => x.Id)
+                .ToList();
+
+            if (migrationTypes.Count == 0)
             {
-                Console.WriteLine($"  {m.Id} ({m.Type.Name})");
+                Console.WriteLine("No migrations found.");
+            }
+            else
+            {
+                Console.WriteLine($"Found {migrationTypes.Count} migration(s):");
+                foreach (var m in migrationTypes)
+                {
+                    Console.WriteLine($"  {m.Id} ({m.Type.Name})");
+                }
             }
         }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.ResetColor();
+        }
     }
-    catch (Exception ex)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.Error.WriteLine($"Error: {ex.Message}");
-        Console.ResetColor();
-    }
-});
+);
 
 // ═══════════════════════════════════════════════
 // remove command
@@ -200,73 +217,80 @@ var removeCommand = new Command("remove", "Remove the last migration (if not app
     verboseOption
 };
 
-removeCommand.SetAction((parseResult) =>
-{
-    var projectPath = parseResult.GetValue(projectOption);
-    var migrationsDir = parseResult.GetValue(migrationsOption)!;
-    var verbose = parseResult.GetValue(verboseOption);
-
-    try
+removeCommand.SetAction(
+    (parseResult) =>
     {
-        var resolvedProject = ResolveProject(projectPath);
-        var projectDir = Path.GetDirectoryName(resolvedProject)!;
-        var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
+        var projectPath = parseResult.GetValue(projectOption);
+        var migrationsDir = parseResult.GetValue(migrationsOption)!;
+        var verbose = parseResult.GetValue(verboseOption);
 
-        if (!Directory.Exists(fullMigrationsDir))
+        try
         {
-            Console.WriteLine("No migrations directory found.");
-            return;
-        }
+            var resolvedProject = ResolveProject(projectPath);
+            var projectDir = Path.GetDirectoryName(resolvedProject)!;
+            var fullMigrationsDir = Path.Combine(projectDir, migrationsDir);
 
-        // Find latest migration file by timestamp prefix
-        var migrationFiles = Directory.GetFiles(fullMigrationsDir, "*.cs")
-            .Where(f => !f.EndsWith(".Designer.cs") && !f.Contains("ModelSnapshot"))
-            .OrderByDescending(f => Path.GetFileName(f))
-            .ToList();
-
-        if (migrationFiles.Count == 0)
-        {
-            Console.WriteLine("No migrations to remove.");
-            return;
-        }
-
-        var lastMigration = migrationFiles[0];
-        var lastMigrationName = Path.GetFileNameWithoutExtension(lastMigration);
-        var designerFile = Path.Combine(fullMigrationsDir, $"{lastMigrationName}.Designer.cs");
-
-        Console.WriteLine($"Removing migration: {lastMigrationName}");
-
-        File.Delete(lastMigration);
-        if (File.Exists(designerFile))
-            File.Delete(designerFile);
-
-        Console.ForegroundColor = ConsoleColor.Green;
-        Console.WriteLine($"Removed migration '{lastMigrationName}'.");
-        Console.ResetColor();
-
-        // Regenerate snapshot from previous migration if one exists
-        if (migrationFiles.Count > 1)
-        {
-            Console.WriteLine("Note: Rebuild and re-run 'add' to regenerate the snapshot from the previous migration.");
-        }
-        else
-        {
-            // No more migrations, delete snapshot
-            var snapshotFile = Directory.GetFiles(fullMigrationsDir, "*ModelSnapshot.cs").FirstOrDefault();
-            if (snapshotFile is not null)
+            if (!Directory.Exists(fullMigrationsDir))
             {
-                File.Delete(snapshotFile);
-                Console.WriteLine("Deleted model snapshot (no migrations remaining).");
+                Console.WriteLine("No migrations directory found.");
+                return;
+            }
+
+            // Find latest migration file by timestamp prefix
+            var migrationFiles = Directory
+                .GetFiles(fullMigrationsDir, "*.cs")
+                .Where(f => !f.EndsWith(".Designer.cs") && !f.Contains("ModelSnapshot"))
+                .OrderByDescending(f => Path.GetFileName(f))
+                .ToList();
+
+            if (migrationFiles.Count == 0)
+            {
+                Console.WriteLine("No migrations to remove.");
+                return;
+            }
+
+            var lastMigration = migrationFiles[0];
+            var lastMigrationName = Path.GetFileNameWithoutExtension(lastMigration);
+            var designerFile = Path.Combine(fullMigrationsDir, $"{lastMigrationName}.Designer.cs");
+
+            Console.WriteLine($"Removing migration: {lastMigrationName}");
+
+            File.Delete(lastMigration);
+            if (File.Exists(designerFile))
+                File.Delete(designerFile);
+
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine($"Removed migration '{lastMigrationName}'.");
+            Console.ResetColor();
+
+            // Regenerate snapshot from previous migration if one exists
+            if (migrationFiles.Count > 1)
+            {
+                Console.WriteLine(
+                    "Note: Rebuild and re-run 'add' to regenerate the snapshot from the previous migration."
+                );
+            }
+            else
+            {
+                // No more migrations, delete snapshot
+                var snapshotFile = Directory
+                    .GetFiles(fullMigrationsDir, "*ModelSnapshot.cs")
+                    .FirstOrDefault();
+                if (snapshotFile is not null)
+                {
+                    File.Delete(snapshotFile);
+                    Console.WriteLine("Deleted model snapshot (no migrations remaining).");
+                }
             }
         }
+        catch (Exception ex)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.Error.WriteLine($"Error: {ex.Message}");
+            Console.ResetColor();
+        }
     }
-    catch (Exception ex)
-    {
-        Console.ForegroundColor = ConsoleColor.Red;
-        Console.Error.WriteLine($"Error: {ex.Message}");
-        Console.ResetColor();
-    }
-});
+);
 
 // ═══════════════════════════════════════════════
 // Wire up & run
@@ -294,9 +318,15 @@ static string ResolveProject(string? projectPath)
     var csprojFiles = Directory.GetFiles(Directory.GetCurrentDirectory(), "*.csproj");
     return csprojFiles.Length switch
     {
-        0 => throw new InvalidOperationException("No .csproj file found in current directory. Use --project to specify one."),
+        0
+            => throw new InvalidOperationException(
+                "No .csproj file found in current directory. Use --project to specify one."
+            ),
         1 => csprojFiles[0],
-        _ => throw new InvalidOperationException($"Multiple .csproj files found. Use --project to specify one: {string.Join(", ", csprojFiles.Select(Path.GetFileName))}")
+        _
+            => throw new InvalidOperationException(
+                $"Multiple .csproj files found. Use --project to specify one: {string.Join(", ", csprojFiles.Select(Path.GetFileName))}"
+            )
     };
 }
 
@@ -340,7 +370,12 @@ static string BuildAndGetAssemblyPath(string projectPath, bool verbose)
     if (dllPath is null)
     {
         // Fallback: search recursively
-        var found = Directory.GetFiles(Path.Combine(projectDir, "bin"), $"{projectName}.dll", SearchOption.AllDirectories)
+        var found = Directory
+            .GetFiles(
+                Path.Combine(projectDir, "bin"),
+                $"{projectName}.dll",
+                SearchOption.AllDirectories
+            )
             .OrderByDescending(f => new FileInfo(f).LastWriteTimeUtc)
             .FirstOrDefault();
         if (found is null)
@@ -370,14 +405,17 @@ static Assembly LoadAssembly(string assemblyPath)
 
 static IMongoSchemaModelProvider DiscoverModelProvider(Assembly assembly)
 {
-    var providerType = assembly.GetTypes()
-        .FirstOrDefault(t => typeof(IMongoSchemaModelProvider).IsAssignableFrom(t)
-                             && !t.IsAbstract && !t.IsInterface);
+    var providerType = assembly
+        .GetTypes()
+        .FirstOrDefault(t =>
+            typeof(IMongoSchemaModelProvider).IsAssignableFrom(t) && !t.IsAbstract && !t.IsInterface
+        );
 
     if (providerType is null)
         throw new InvalidOperationException(
-            $"No type implementing {nameof(IMongoSchemaModelProvider)} found in assembly '{assembly.GetName().Name}'. " +
-            "Create a class that implements IMongoSchemaModelProvider to define your desired schema.");
+            $"No type implementing {nameof(IMongoSchemaModelProvider)} found in assembly '{assembly.GetName().Name}'. "
+                + "Create a class that implements IMongoSchemaModelProvider to define your desired schema."
+        );
 
     return (IMongoSchemaModelProvider)Activator.CreateInstance(providerType)!;
 }
@@ -385,7 +423,8 @@ static IMongoSchemaModelProvider DiscoverModelProvider(Assembly assembly)
 static MongoModelSnapshot? DiscoverLastSnapshot(Assembly assembly)
 {
     // Try to find snapshot type in the assembly
-    var snapshotType = assembly.GetTypes()
+    var snapshotType = assembly
+        .GetTypes()
         .FirstOrDefault(t => t.IsSubclassOf(typeof(MongoModelSnapshot)) && !t.IsAbstract);
 
     if (snapshotType is not null)
