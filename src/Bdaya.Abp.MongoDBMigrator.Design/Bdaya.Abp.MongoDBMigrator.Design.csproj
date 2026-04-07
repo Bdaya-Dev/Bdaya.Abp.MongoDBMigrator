@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<PackageId>Bdaya.Abp.MongoDBMigrator.Design</PackageId>
+		<PackageTags>ABP;MongoDB;Migrator;Migration;Schema;Design;CodeGen</PackageTags>
+		<Description>Design-time scaffolding and code generation for Bdaya.Abp.MongoDBMigrator. Generates C# migration files from model diffs.</Description>
+		<PackageIcon>icon.jpg</PackageIcon>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Include="../../icon.jpg" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../README.md" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../LICENSE" Pack="true" Visible="false" PackagePath="" />
+		<ProjectReference Include="../Bdaya.Abp.MongoDBMigrator/Bdaya.Abp.MongoDBMigrator.csproj" />
+	</ItemGroup>
+</Project>

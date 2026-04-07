@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<PackageId>Bdaya.Abp.MongoDBMigrator.Cli</PackageId>
+		<PackageTags>ABP;MongoDB;Migrator;Migration;Schema;CLI;Tool</PackageTags>
+		<Description>CLI tool for scaffolding and applying MongoDB schema migrations. Usage: dotnet mongo-migrate add MyMigration</Description>
+		<PackAsTool>true</PackAsTool>
+		<ToolCommandName>dotnet-mongo-migrate</ToolCommandName>
+		<PackageIcon>icon.jpg</PackageIcon>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Include="../../icon.jpg" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../README.md" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../LICENSE" Pack="true" Visible="false" PackagePath="" />
+		<PackageReference Include="System.CommandLine" Version="2.0.0-beta5.25306.1" />
+		<ProjectReference Include="../Bdaya.Abp.MongoDBMigrator.Design/Bdaya.Abp.MongoDBMigrator.Design.csproj" />
+	</ItemGroup>
+</Project>

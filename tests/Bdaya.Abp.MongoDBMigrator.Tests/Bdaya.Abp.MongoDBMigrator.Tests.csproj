@@ -1,14 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
-		<LangVersion>latest</LangVersion>
-		<Version>1.0.0</Version>
-		<NoWarn>$(NoWarn);CS1591</NoWarn>
-		<TargetFramework>net9.0</TargetFramework>
-		<Nullable>enable</Nullable>
-		<ImplicitUsings>enable</ImplicitUsings>
 		<IsPackable>false</IsPackable>
 	</PropertyGroup>
-
 	<ItemGroup>
 		<PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
 		<PackageReference Include="NSubstitute" Version="5.1.0" />
@@ -20,8 +13,7 @@
 		<PackageReference Include="Volo.Abp.TestBase" Version="9.0.0" />
 		<PackageReference Include="Testcontainers.MongoDb" Version="4.6.0" />
 	</ItemGroup>
-
 	<ItemGroup>
-		<ProjectReference Include="..\src\Bdaya.Abp.MongoDBMigrator.csproj" />
+		<ProjectReference Include="../../src/Bdaya.Abp.MongoDBMigrator/Bdaya.Abp.MongoDBMigrator.csproj" />
 	</ItemGroup>
 </Project>

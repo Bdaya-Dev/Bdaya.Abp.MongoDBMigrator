@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<PackageId>Bdaya.Abp.MongoDBMigrator</PackageId>
+		<PackageTags>ABP;MongoDB;Migrator;Migration;Schema</PackageTags>
+		<Description>An ABP module that provides versioned MongoDB schema migrations, similar to EF Core Migrations</Description>
+		<PackageIcon>icon.jpg</PackageIcon>
+		<PackageReadmeFile>README.md</PackageReadmeFile>
+		<PackageLicenseFile>LICENSE</PackageLicenseFile>
+	</PropertyGroup>
+	<ItemGroup>
+		<None Include="../../icon.jpg" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../README.md" Pack="true" Visible="false" PackagePath="" />
+		<None Include="../../LICENSE" Pack="true" Visible="false" PackagePath="" />
+		<PackageReference Include="Volo.Abp.MongoDB" Version="9.0.0" />
+	</ItemGroup>
+</Project>

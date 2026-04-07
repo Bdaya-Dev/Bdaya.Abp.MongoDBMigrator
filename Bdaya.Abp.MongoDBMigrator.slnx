@@ -1,0 +1,18 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="icon.jpg" />
+    <File Path="PackAll.ps1" />
+    <File Path="PublishAll.ps1" />
+    <File Path="README.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Bdaya.Abp.MongoDBMigrator.Cli/Bdaya.Abp.MongoDBMigrator.Cli.csproj" />
+    <Project Path="src/Bdaya.Abp.MongoDBMigrator.Design/Bdaya.Abp.MongoDBMigrator.Design.csproj" />
+    <Project Path="src/Bdaya.Abp.MongoDBMigrator/Bdaya.Abp.MongoDBMigrator.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Bdaya.Abp.MongoDBMigrator.Design.Tests/Bdaya.Abp.MongoDBMigrator.Design.Tests.csproj" />
+    <Project Path="tests/Bdaya.Abp.MongoDBMigrator.Tests/Bdaya.Abp.MongoDBMigrator.Tests.csproj" />
+  </Folder>
+</Solution>
