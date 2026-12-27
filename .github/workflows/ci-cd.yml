@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -70,11 +71,17 @@ jobs:
           -p:InformationalVersion=${{ steps.gitversion.outputs.informationalVersion }}
           --output ./nupkg
 
+      - name: Log in to NuGet
+        id: nuget
+        uses: NuGet/login@v1
+        with:
+          user: ahmednfwela
+
       - name: Push to NuGet.org
         run: >
           dotnet nuget push ./nupkg/*.nupkg
           --source https://api.nuget.org/v3/index.json
-          --api-key ${{ secrets.NUGET_API_KEY }}
+          --api-key ${{ steps.nuget.outputs.NUGET_API_KEY }}
           --skip-duplicate
 
       - name: Upload package artifact
